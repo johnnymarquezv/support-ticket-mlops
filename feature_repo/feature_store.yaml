@@ -1,0 +1,9 @@
+project: support_ticket_mlops
+registry: data/registry.db
+provider: local
+offline_store:
+  type: file
+online_store:
+  type: redis
+  connection_string: ${REDIS_CONNECTION_STRING}
+entity_key_serialization_version: 3

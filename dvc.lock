@@ -1,0 +1,131 @@
+schema: '2.0'
+stages:
+  generate_data:
+    cmd: python -m ticket_triage_mlops.data
+    deps:
+    - path: src/ticket_triage_mlops/data.py
+      hash: md5
+      md5: 4c34ee0f80acfd5c2506b94897d2d0d3
+      size: 4228
+    params:
+      params.yaml:
+        data.samples_per_class: 40
+        data.seed: 42
+        data.test_size: 0.25
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 66ce852a1d0ce8a995cea21c741bb4e0
+      size: 12621
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 68cc9dbd28b436ff5aa69b05f62e9270
+      size: 38054
+    - path: data/raw/tickets.csv
+      hash: md5
+      md5: ce1f6aa453ea4f0a59ed982d382b074a
+      size: 50607
+  build_features:
+    cmd: python -m ticket_triage_mlops.features
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 66ce852a1d0ce8a995cea21c741bb4e0
+      size: 12621
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 68cc9dbd28b436ff5aa69b05f62e9270
+      size: 38054
+    - path: src/ticket_triage_mlops/features.py
+      hash: md5
+      md5: a1d9e45f2034ed83616e974b73567680
+      size: 2347
+    outs:
+    - path: data/processed/ticket_features.parquet
+      hash: md5
+      md5: e9050c52fa530c109246b68e0842eb25
+      size: 9201
+  train:
+    cmd: python -m ticket_triage_mlops.train
+    deps:
+    - path: data/processed/ticket_features.parquet
+      hash: md5
+      md5: e9050c52fa530c109246b68e0842eb25
+      size: 9201
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 68cc9dbd28b436ff5aa69b05f62e9270
+      size: 38054
+    - path: src/ticket_triage_mlops/train.py
+      hash: md5
+      md5: b7af7f8c4dd8e17bf009787b557bcef2
+      size: 2999
+    params:
+      params.yaml:
+        mlflow.experiment_name: support-ticket-triage
+        mlflow.model_name: support-ticket-triage
+        model.max_features: 5000
+    outs:
+    - path: models/latest/metadata.json
+      hash: md5
+      md5: e894d7c8241adda07b813d54a3e5815b
+      size: 338
+    - path: models/latest/model.joblib
+      hash: md5
+      md5: ac7ebe8ceba255aa74243f0df20d2b84
+      size: 27289
+    - path: reports/train_metrics.json
+      hash: md5
+      md5: 36e2b69fcd8e60741b4dae6ef5f403aa
+      size: 812
+  evaluate:
+    cmd: python -m ticket_triage_mlops.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 66ce852a1d0ce8a995cea21c741bb4e0
+      size: 12621
+    - path: models/latest/metadata.json
+      hash: md5
+      md5: e894d7c8241adda07b813d54a3e5815b
+      size: 338
+    - path: models/latest/model.joblib
+      hash: md5
+      md5: ac7ebe8ceba255aa74243f0df20d2b84
+      size: 27289
+    - path: src/ticket_triage_mlops/evaluate.py
+      hash: md5
+      md5: 786e95b3ec47c8bb8753ce3055f6a9fb
+      size: 1312
+    params:
+      params.yaml:
+        model.min_macro_f1: 0.75
+    outs:
+    - path: reports/eval_metrics.json
+      hash: md5
+      md5: 68790a866585ba1b45b3691d45e19988
+      size: 852
+  promote_model:
+    cmd: python -m ticket_triage_mlops.promote_model
+    deps:
+    - path: models/latest/metadata.json
+      hash: md5
+      md5: e894d7c8241adda07b813d54a3e5815b
+      size: 338
+    - path: reports/eval_metrics.json
+      hash: md5
+      md5: 68790a866585ba1b45b3691d45e19988
+      size: 852
+    - path: src/ticket_triage_mlops/promote_model.py
+      hash: md5
+      md5: 64d062fec03b8f69079f5b12c175ede3
+      size: 1982
+    params:
+      params.yaml:
+        mlflow.model_name: support-ticket-triage
+        model.min_macro_f1: 0.75
+    outs:
+    - path: models/latest/promotion.json
+      hash: md5
+      md5: 877bfd0ea22693a3c7b69f28be1869aa
+      size: 233

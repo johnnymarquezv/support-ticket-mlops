@@ -1,0 +1,10 @@
+data:
+  seed: 42
+  samples_per_class: 40
+  test_size: 0.25
+model:
+  min_macro_f1: 0.75
+  max_features: 5000
+mlflow:
+  experiment_name: support-ticket-triage
+  model_name: support-ticket-triage

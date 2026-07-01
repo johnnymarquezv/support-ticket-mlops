@@ -1,0 +1,64 @@
+stages:
+  generate_data:
+    cmd: python -m ticket_triage_mlops.data
+    deps:
+      - src/ticket_triage_mlops/data.py
+    params:
+      - data.seed
+      - data.samples_per_class
+      - data.test_size
+    outs:
+      - data/raw/tickets.csv
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  build_features:
+    cmd: python -m ticket_triage_mlops.features
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - src/ticket_triage_mlops/features.py
+    outs:
+      - data/processed/ticket_features.parquet
+
+  train:
+    cmd: python -m ticket_triage_mlops.train
+    deps:
+      - data/processed/train.csv
+      - data/processed/ticket_features.parquet
+      - src/ticket_triage_mlops/train.py
+    params:
+      - model.max_features
+      - mlflow.experiment_name
+      - mlflow.model_name
+    outs:
+      - models/latest/model.joblib
+      - models/latest/metadata.json
+    metrics:
+      - reports/train_metrics.json:
+          cache: false
+
+  evaluate:
+    cmd: python -m ticket_triage_mlops.evaluate
+    deps:
+      - data/processed/test.csv
+      - models/latest/model.joblib
+      - models/latest/metadata.json
+      - src/ticket_triage_mlops/evaluate.py
+    params:
+      - model.min_macro_f1
+    metrics:
+      - reports/eval_metrics.json:
+          cache: false
+
+  promote_model:
+    cmd: python -m ticket_triage_mlops.promote_model
+    deps:
+      - reports/eval_metrics.json
+      - models/latest/metadata.json
+      - src/ticket_triage_mlops/promote_model.py
+    params:
+      - mlflow.model_name
+      - model.min_macro_f1
+    outs:
+      - models/latest/promotion.json
